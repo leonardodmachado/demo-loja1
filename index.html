@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSA Store — Itens de treino | Loja fitness em 3D</title>
+<meta name="description" content="Modelo de loja de itens fitness inspirado em redes de academia acessíveis, com cena WebGL/Three.js, parallax 3D, filtro por categoria e carrinho funcional. Marca fictícia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --preto:#0e0e0e; --cinza:#222222; --grafite:#5c5c5c; --amarelo:#ffd400; --amarelo-escuro:#d9a400;
+  --gelo:#f5f5f0; --linha:#dcdcd2; --verde:#12753f; --shell:1240px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Archivo",system-ui,sans-serif;background:var(--gelo);color:var(--preto);line-height:1.55;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:var(--amarelo);color:var(--preto);padding:.8rem 1.1rem;z-index:99;font-weight:800;text-decoration:none}
+.skip:focus{left:1rem;top:1rem}
+.shell{width:min(var(--shell),calc(100% - 2.5rem));margin-inline:auto}
+.display{font-family:"Archivo Black",sans-serif;text-transform:uppercase;line-height:.95}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85rem 1.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:.92rem;text-decoration:none;border:2px solid var(--preto);cursor:pointer;font-family:inherit;transition:background .18s,color .18s,transform .18s}
+.btn:active{transform:translateY(2px)}
+.btn-amarelo{background:var(--amarelo);color:var(--preto);border-color:var(--amarelo)}
+.btn-amarelo:hover{background:#fff;border-color:#fff}
+.btn-preto{background:var(--preto);color:#fff}
+.btn-preto:hover{background:var(--amarelo);color:var(--preto);border-color:var(--amarelo)}
+.btn-linha{background:#fff;color:var(--preto)}
+.btn-linha:hover{background:var(--preto);color:#fff}
+
+/* Header */
+header{position:absolute;inset:0 0 auto 0;z-index:30}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0}
+.logo{font-family:"Archivo Black",sans-serif;font-size:1.65rem;text-decoration:none;color:#fff}
+.logo em{font-style:normal;color:var(--amarelo)}
+.logo small{display:block;font-family:"Archivo",sans-serif;font-weight:800;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--amarelo)}
+.nav-links{display:flex;gap:1.6rem;align-items:center}
+.nav-links a{text-decoration:none;font-weight:700;font-size:.92rem;text-transform:uppercase;letter-spacing:.04em;color:#fff}
+.nav-links a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--amarelo);text-decoration-thickness:3px}
+.cart-link{min-height:44px;display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.15rem;background:var(--amarelo);color:var(--preto)!important;text-decoration:none!important;font-weight:900!important}
+.cart-count{background:var(--preto);color:var(--amarelo);border-radius:999px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;padding:0 .4rem}
+
+/* ---------- HERO 3D ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;background:#161616;color:#fff;isolation:isolate}
+.hero-poster{position:absolute;inset:0;z-index:-3}
+.hero-poster img{width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
+.gl{position:absolute;inset:0;z-index:-2;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.gl.gl-ready{opacity:1}
+.gl canvas{display:block;width:100%;height:100%}
+.hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,10,10,.9) 0%,rgba(10,10,10,.55) 48%,rgba(10,10,10,.16) 78%),linear-gradient(0deg,rgba(10,10,10,.94),transparent 50%);pointer-events:none}
+.hero-inner{padding:9rem 0 4.5rem}
+.hero-copy{max-width:37rem}
+.hero h1{font-size:clamp(3rem,8.5vw,7rem);margin:0}
+.hero h1 .out{display:block;color:transparent;-webkit-text-stroke:2px #fff}
+.hero h1 .ama{color:var(--amarelo)}
+.hero-sub{font-size:clamp(1.05rem,1.9vw,1.25rem);color:#e8e8dd;max-width:32rem;margin:1.3rem 0 0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:2rem}
+.hero-facts{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;margin:2.2rem 0 0;list-style:none}
+.hero-facts li{border:1px solid rgba(255,255,255,.4);background:rgba(10,10,10,.55);padding:.5rem .9rem;font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+.hero-facts b{color:var(--amarelo)}
+.float-card{position:absolute;right:4%;top:15%;width:min(330px,34vw);z-index:1;margin:0;transform-style:preserve-3d;will-change:transform}
+.float-card .tilt-inner{transform-style:preserve-3d;border:4px solid var(--amarelo);background:#111;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.float-card img{width:100%;height:235px;object-fit:cover}
+.float-card figcaption{padding:.8rem 1rem;font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.05em;background:var(--preto);color:#fff;transform:translateZ(28px)}
+.float-card figcaption span{color:var(--amarelo)}
+.float-chip{position:absolute;right:23%;bottom:20%;z-index:1;background:var(--amarelo);color:var(--preto);font-family:"Archivo Black",sans-serif;text-transform:uppercase;padding:.7rem 1.1rem;font-size:1rem;transform:rotate(-3deg);box-shadow:0 18px 36px rgba(0,0,0,.45);will-change:transform}
+.gl-hint{position:absolute;left:1.25rem;bottom:1rem;z-index:2;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.gl-hint b{color:var(--amarelo)}
+
+.tilt{transform-style:preserve-3d;will-change:transform}
+.tilt img{pointer-events:none}
+
+/* Sections */
+section{padding:5.5rem 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:2rem;flex-wrap:wrap;margin-bottom:2.2rem}
+.sec-head h2{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:clamp(2rem,4.6vw,3.5rem);line-height:1;margin:0 0 .7rem}
+.sec-head h2 span{color:var(--amarelo-escuro)}
+.sec-head p{margin:0;color:#454b42;max-width:36rem}
+
+/* Filtros + produtos */
+.filters{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2rem}
+.filter-btn{min-height:48px;padding:.65rem 1.35rem;border:2px solid var(--preto);background:#fff;color:var(--preto);font-weight:800;text-transform:uppercase;font-size:.88rem;cursor:pointer;font-family:inherit}
+.filter-btn[aria-pressed="true"]{background:var(--preto);color:var(--amarelo)}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem;perspective:1200px}
+.product{background:#fff;border:2px solid var(--preto);display:flex;flex-direction:column;overflow:hidden}
+.product[hidden]{display:none}
+.product-photo{height:240px;overflow:hidden;position:relative}
+.product-photo img{width:100%;height:100%;object-fit:cover}
+.product-tag{position:absolute;top:.8rem;left:.8rem;background:var(--amarelo);color:var(--preto);font-weight:900;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:.35rem .7rem;transform:translateZ(30px)}
+.product-body{padding:1.3rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+.product-body h3{font-family:"Archivo Black",sans-serif;text-transform:uppercase;margin:0;font-size:1.25rem;line-height:1.1}
+.product-body p{margin:0;color:#454b42;font-size:.95rem}
+.product-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:auto;padding-top:.9rem}
+.price{font-family:"Archivo Black",sans-serif;font-size:1.45rem}
+.price small{display:block;font-family:"Archivo",sans-serif;font-weight:600;font-size:.78rem;color:var(--grafite)}
+.add-btn{min-height:48px;padding:.65rem 1.1rem;background:var(--preto);color:#fff;border:2px solid var(--preto);font-weight:800;text-transform:uppercase;font-size:.84rem;cursor:pointer;font-family:inherit;white-space:nowrap}
+.add-btn:hover{background:var(--amarelo);color:var(--preto)}
+
+/* Carrinho */
+.cart-section{background:var(--preto);color:#fff}
+.cart-section .sec-head h2 span{color:var(--amarelo)}
+.cart-section .sec-head p{color:#b9b9ab}
+.cart-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:2rem;align-items:start}
+.cart-items{list-style:none;margin:0;padding:0;display:grid;gap:.8rem}
+.cart-item{display:grid;grid-template-columns:1fr auto auto;gap:1rem;align-items:center;background:#1c1c1c;border:1px solid rgba(255,255,255,.16);padding:1rem 1.2rem}
+.cart-item h3{margin:0;font-size:1rem}
+.cart-item p{margin:.15rem 0 0;color:#b9b9ab;font-size:.9rem}
+.qty{display:inline-flex;align-items:center;gap:.4rem}
+.qty button{width:44px;height:44px;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer}
+.qty button:hover{border-color:var(--amarelo);color:var(--amarelo)}
+.qty output{min-width:2ch;text-align:center;font-weight:800}
+.remove-btn{min-height:44px;padding:.5rem .9rem;background:transparent;border:1px solid rgba(255,255,255,.35);color:#ffb3ab;font-weight:700;cursor:pointer;font-family:inherit}
+.remove-btn:hover{border-color:#ff6b5e;color:#ff8a7d}
+.cart-empty{border:2px dashed rgba(255,255,255,.35);padding:2rem;text-align:center;color:#b9b9ab;font-weight:600}
+.summary{background:#fff;color:var(--preto);border:3px solid var(--amarelo);padding:1.8rem;position:sticky;top:1.2rem}
+.summary h3{font-family:"Archivo Black",sans-serif;text-transform:uppercase;margin:0 0 1rem;font-size:1.4rem}
+.summary-row{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--linha)}
+.summary-row.total{border-bottom:0;font-family:"Archivo Black",sans-serif;font-size:1.3rem;padding-top:1rem}
+.free-ship{font-weight:700;margin:.8rem 0 0;color:var(--verde)}
+.free-ship.falta{color:var(--amarelo-escuro)}
+.summary .btn{width:100%;margin-top:1.2rem}
+.cart-msg{font-weight:700;color:#8ff0b3;min-height:1.4em;margin:.8rem 0 0}
+
+/* Benefícios + newsletter */
+.benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
+.benefit{background:#fff;border:2px solid var(--preto);padding:1.5rem}
+.benefit .n{font-family:"Archivo Black",sans-serif;font-size:1.8rem;color:var(--amarelo-escuro)}
+.benefit h3{margin:.5rem 0 .3rem;font-size:1.15rem;text-transform:uppercase}
+.benefit p{margin:0;color:#454b42;font-size:.95rem}
+.news{background:var(--amarelo);border:2px solid var(--preto);padding:2rem;display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:center}
+.news h2{font-family:"Archivo Black",sans-serif;text-transform:uppercase;margin:0 0 .5rem;font-size:clamp(1.6rem,3vw,2.3rem);line-height:1.05}
+.news p{margin:0;max-width:36ch}
+form{display:grid;gap:.4rem}
+form label{font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.05em}
+input[type="email"]{min-height:52px;border:2px solid var(--preto);padding:.7rem 1rem;font:inherit;width:100%;background:#fff}
+.field-error{color:#b3261e;font-weight:700;min-height:1.3em;margin:0}
+.form-ok{background:var(--preto);color:#fff;font-weight:700;padding:1rem}
+
+footer{background:var(--preto);color:#a9a9a0;padding:3rem 0 2rem}
+.foot{display:flex;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.foot p{max-width:44rem;font-size:.9rem;margin:0}
+.foot nav{display:flex;gap:1.4rem;flex-wrap:wrap}
+.foot a{color:#fff;text-decoration:none;font-weight:700}
+.foot a:hover{text-decoration:underline;text-underline-offset:4px}
+.legal{border-top:1px solid rgba(255,255,255,.18);margin-top:2rem;padding-top:1.2rem;font-size:.82rem}
+
+@media (max-width:1000px){.float-card{display:none}.float-chip{right:6%;bottom:11%}}
+@media (max-width:900px){
+  .products{grid-template-columns:1fr 1fr}
+  .cart-grid,.news{grid-template-columns:1fr}
+  .benefits{grid-template-columns:1fr}
+  .summary{position:static}
+}
+@media (max-width:640px){
+  .nav-links a:not(.cart-link){display:none}
+  .products{grid-template-columns:1fr}
+  .cart-item{grid-template-columns:1fr}
+  section{padding:3.5rem 0}
+  .gl-hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+
+<header>
+  <div class="shell nav">
+    <a class="logo" href="#topo" aria-label="PULSA Store, início">PULSA<em>.</em><small>Store · itens</small></a>
+    <nav class="nav-links" aria-label="Navegação principal">
+      <a href="#produtos">Produtos</a>
+      <a href="#beneficios">Benefícios</a>
+      <a href="../01-academia-pulsa-3d/index.html">Academia</a>
+      <a class="cart-link" href="#carrinho">Carrinho <span class="cart-count" id="cartCount">0</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+  <!-- HERO 3D -->
+  <div class="hero" id="topo">
+    <div class="hero-poster" aria-hidden="true">
+      <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1800&h=1050&auto=format&fit=crop" alt="">
+    </div>
+    <div class="gl" id="gl" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+
+    <figure class="float-card" data-depth="22" aria-hidden="true">
+      <div class="tilt-inner tilt">
+        <img src="https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=900&auto=format&fit=crop" alt="">
+        <figcaption>Kit força <span>· em estoque*</span></figcaption>
+      </div>
+    </figure>
+    <span class="float-chip" data-depth="38" aria-hidden="true">Frete grátis +R$ 199*</span>
+
+    <div class="shell hero-inner">
+      <div class="hero-copy">
+        <h1 class="display">Equipamento <span class="out">de quem</span> <span class="ama">treina</span></h1>
+        <p class="hero-sub">A PULSA Store (loja fictícia, no espírito das grandes redes fitness) vende kits para academia e para casa: halteres, barras, acessórios e essenciais de mobilidade — com troca fácil em 30 dias*.</p>
+        <div class="hero-actions">
+          <a class="btn btn-amarelo" href="#produtos">Ver produtos</a>
+          <a class="btn btn-preto" href="#carrinho" style="border-color:#fff;background:transparent;color:#fff">Ir ao carrinho</a>
+        </div>
+        <ul class="hero-facts">
+          <li>Parcele em <b>até 6×</b>*</li>
+          <li>Troca em <b>30 dias</b>*</li>
+          <li>Envio para <b>todo o Brasil</b>*</li>
+        </ul>
+        <p style="font-size:.82rem;color:rgba(255,255,255,.7);margin:.7rem 0 0">*Condições fictícias deste modelo. Mova o mouse e incline os cards dos produtos.</p>
+      </div>
+    </div>
+    <p class="gl-hint"><b>Cena 3D</b> · WebGL/Three.js — mova o mouse e role a página</p>
+  </div>
+
+  <!-- PRODUTOS -->
+  <section id="produtos">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Itens em <span>destaque</span></h2>
+        <p>Filtre por categoria e adicione ao carrinho. Preços fictícios de modelo; fotos de biblioteca (Unsplash) como stand-in dos produtos.</p>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filtrar produtos por categoria">
+        <button type="button" class="filter-btn" data-filter="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="filter-btn" data-filter="treino" aria-pressed="false">Treino</button>
+        <button type="button" class="filter-btn" data-filter="yoga" aria-pressed="false">Yoga &amp; mobility</button>
+        <button type="button" class="filter-btn" data-filter="acessorios" aria-pressed="false">Acessórios</button>
+      </div>
+
+      <div class="products" id="productGrid">
+        <article class="product tilt" data-cat="treino">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1000&auto=format&fit=crop" alt="Kit de halteres em uso durante treino (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Treino</span>
+          </div>
+          <div class="product-body">
+            <h3>Kit Halteres Casa</h3>
+            <p>Par de halteres de 5 kg com pegada anatômica, para força em qualquer cômodo.</p>
+            <div class="product-foot">
+              <span class="price">R$ 249,90<small>ou 6× de R$ 41,65*</small></span>
+              <button type="button" class="add-btn" data-add data-id="halteres" data-nome="Kit Halteres Casa" data-preco="249.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product tilt" data-cat="treino">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=1000&auto=format&fit=crop" alt="Kit de treino em casa com exercícios guiados (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Treino</span>
+          </div>
+          <div class="product-body">
+            <h3>Kit Treino em Casa</h3>
+            <p>Bandas elásticas, corda e guia de exercícios para montar seu circuito em casa.</p>
+            <div class="product-foot">
+              <span class="price">R$ 189,90<small>ou 6× de R$ 31,65*</small></span>
+              <button type="button" class="add-btn" data-add data-id="treino-casa" data-nome="Kit Treino em Casa" data-preco="189.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product tilt" data-cat="treino">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1000&auto=format&fit=crop" alt="Kit de força com barra e anilhas (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Mais vendido*</span>
+          </div>
+          <div class="product-body">
+            <h3>Kit Força Total</h3>
+            <p>Barra olímpica, anilhas e presilhas para quem já treina pesado.</p>
+            <div class="product-foot">
+              <span class="price">R$ 329,90<small>ou 6× de R$ 54,98*</small></span>
+              <button type="button" class="add-btn" data-add data-id="forca-total" data-nome="Kit Força Total" data-preco="329.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product tilt" data-cat="yoga">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1592432678016-e910b452f9a2?q=80&w=1000&auto=format&fit=crop" alt="Kit de alongamento e mobility (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Yoga</span>
+          </div>
+          <div class="product-body">
+            <h3>Kit Alongamento</h3>
+            <p>Tapete antiderrapante, bloco e faixa para mobility e yoga em casa.</p>
+            <div class="product-foot">
+              <span class="price">R$ 149,90<small>ou 6× de R$ 24,98*</small></span>
+              <button type="button" class="add-btn" data-add data-id="alongamento" data-nome="Kit Alongamento" data-preco="149.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product tilt" data-cat="yoga">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1000&auto=format&fit=crop" alt="Treino diário com acessórios de mobility (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Yoga</span>
+          </div>
+          <div class="product-body">
+            <h3>Kit Mobility Diário</h3>
+            <p>Rolo de liberação, bola de massagem e guia de rotinas de 10 minutos.</p>
+            <div class="product-foot">
+              <span class="price">R$ 99,90<small>ou 3× de R$ 33,30*</small></span>
+              <button type="button" class="add-btn" data-add data-id="mobility" data-nome="Kit Mobility Diário" data-preco="99.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="product tilt" data-cat="acessorios">
+          <div class="product-photo">
+            <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1000&auto=format&fit=crop" alt="Acessórios essenciais de academia (foto ilustrativa)" loading="lazy">
+            <span class="product-tag">Acessórios</span>
+          </div>
+          <div class="product-body">
+            <h3>Essenciais de Academia</h3>
+            <p>Garrafa térmica, toalha de treino, strap e nécessaire esportiva.</p>
+            <div class="product-foot">
+              <span class="price">R$ 129,90<small>ou 3× de R$ 43,30*</small></span>
+              <button type="button" class="add-btn" data-add data-id="essenciais" data-nome="Essenciais de Academia" data-preco="129.90">Adicionar</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p style="font-size:.85rem;color:var(--grafite);margin-top:1rem">*Condições fictícias de modelo. Fotos de biblioteca — substituir por fotos reais dos produtos.</p>
+    </div>
+  </section>
+
+  <!-- CARRINHO -->
+  <section class="cart-section" id="carrinho">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Seu <span>carrinho</span></h2>
+        <p>Ajuste quantidades, remova itens e veja o frete grátis ser desbloqueado acima de R$ 199 (regra fictícia deste modelo).</p>
+      </div>
+      <div class="cart-grid">
+        <div>
+          <ul class="cart-items" id="cartItems"></ul>
+          <div class="cart-empty" id="cartEmpty">Seu carrinho está vazio. Adicione um kit acima para começar.</div>
+        </div>
+        <aside class="summary" aria-label="Resumo do pedido">
+          <h3>Resumo</h3>
+          <div class="summary-row"><span>Subtotal</span><strong id="sumSubtotal">R$ 0,00</strong></div>
+          <div class="summary-row"><span>Frete</span><strong id="sumFrete">—</strong></div>
+          <div class="summary-row total"><span>Total</span><span id="sumTotal">R$ 0,00</span></div>
+          <p class="free-ship falta" id="freeShipMsg">Faltam R$ 199,00 para frete grátis.</p>
+          <button type="button" class="btn btn-preto" id="checkoutBtn">Finalizar compra</button>
+          <p class="cart-msg" id="cartMsg" aria-live="polite"></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFÍCIOS -->
+  <section id="beneficios" style="padding-top:0">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Compra <span>sem dor de cabeça</span></h2>
+        <p>Benefícios fictícios de modelo, no padrão das grandes redes de fitness.</p>
+      </div>
+      <div class="benefits">
+        <article class="benefit"><div class="n">01</div><h3>Troca em 30 dias</h3><p>Não serviu para o seu treino? Troque ou devolva em até 30 dias, sem burocracia*.</p></article>
+        <article class="benefit"><div class="n">02</div><h3>Retire na academia</h3><p>Compre online e retire em uma unidade PULSA, com teste na hora do equipamento*.</p></article>
+        <article class="benefit"><div class="n">03</div><h3>Garantia estendida</h3><p>12 meses de garantia nos kits de força, contra defeitos de fabricação*.</p></article>
+      </div>
+
+      <div class="news" style="margin-top:2.5rem">
+        <div>
+          <h2>Receba drops e cupons</h2>
+          <p>Um e-mail por mês com lançamentos de kits e cupom de primeira compra. Sem spam.</p>
+        </div>
+        <form id="newsForm" novalidate>
+          <label for="newsEmail">Seu e-mail</label>
+          <input type="email" id="newsEmail" placeholder="voce@exemplo.com.br" autocomplete="email" aria-describedby="newsError">
+          <p class="field-error" id="newsError" aria-live="polite"></p>
+          <button type="submit" class="btn btn-preto" style="justify-self:start">Quero receber</button>
+          <p class="form-ok" id="newsOk" hidden aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="foot">
+      <p><strong style="color:#fff">PULSA Store</strong> é uma loja fictícia criada para este modelo 3D, inspirado em redes fitness acessíveis. Não é afiliada à Smart Fit nem a nenhuma marca real. Fotos: Unsplash (stand-ins). Produtos, preços e condições: exemplos fictícios.</p>
+      <nav aria-label="Links do rodapé">
+        <a href="#produtos">Produtos</a>
+        <a href="#carrinho">Carrinho</a>
+        <a href="../index.html">Ver outros projetos 3D</a>
+      </nav>
+    </div>
+    <p class="legal">© <span id="year"></span> Modelo conceitual PULSA Store. Cena 3D: Three.js/WebGL com poster estático de fallback; movimento desligado com `prefers-reduced-motion`.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  document.getElementById('year').textContent = new Date().getFullYear();
+  if(reduced || !finePointer) return;
+  var hero = document.querySelector('.hero');
+  var layers = hero.querySelectorAll('[data-depth]');
+  var tx=0, ty=0, cx=0, cy=0, raf=null;
+  function loop(){
+    cx += (tx-cx)*0.08; cy += (ty-cy)*0.08;
+    layers.forEach(function(el){
+      var d = parseFloat(el.dataset.depth)||10;
+      el.style.transform = 'translate3d('+(cx*d)+'px,'+(cy*d)+'px,0) rotateY('+(cx*6)+'deg) rotateX('+(-cy*6)+'deg)';
+    });
+    if(Math.abs(tx-cx)>0.001 || Math.abs(ty-cy)>0.001){ raf=requestAnimationFrame(loop); } else { raf=null; }
+  }
+  hero.addEventListener('pointermove', function(e){
+    var r = hero.getBoundingClientRect();
+    tx = ((e.clientX-r.left)/r.width - .5)*2;
+    ty = ((e.clientY-r.top)/r.height - .5)*2;
+    if(!raf) raf=requestAnimationFrame(loop);
+  });
+  hero.addEventListener('pointerleave', function(){ tx=0; ty=0; if(!raf) raf=requestAnimationFrame(loop); });
+  document.querySelectorAll('.tilt').forEach(function(card){
+    if(card.closest('.hero')) return;
+    card.addEventListener('pointermove', function(e){
+      var r=card.getBoundingClientRect();
+      var px=((e.clientX-r.left)/r.width-.5)*2, py=((e.clientY-r.top)/r.height-.5)*2;
+      card.style.transform='perspective(900px) rotateY('+(px*9)+'deg) rotateX('+(-py*9)+'deg)';
+    });
+    card.addEventListener('pointerleave', function(){ card.style.transform=''; });
+  });
+})();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced) return;
+  var container = document.getElementById('gl');
+  var hero = document.querySelector('.hero');
+  if(!container || !hero) return;
+  var renderer;
+  try{ renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); }catch(e){ return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  container.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, container.clientWidth/container.clientHeight, .1, 100);
+  camera.position.set(0,0,10);
+  scene.add(new THREE.AmbientLight(0xffffff, .85));
+  var key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4,6,6); scene.add(key);
+  var fill = new THREE.PointLight(0xffd400, 18, 30); fill.position.set(-5,-2,4); scene.add(fill);
+  var loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
+  var backPlane = null;
+  loader.load('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1800&h=1050&auto=format&fit=crop', function(tex){
+    tex.colorSpace = THREE.SRGBColorSpace;
+    backPlane = new THREE.Mesh(new THREE.PlaneGeometry(17,9.92), new THREE.MeshBasicMaterial({map:tex, color:0x8f8f8f, toneMapped:false}));
+    backPlane.position.set(0,0,-7); scene.add(backPlane); fitBack();
+  });
+  function fitBack(){
+    if(!backPlane) return;
+    var a = container.clientWidth/container.clientHeight;
+    var tan = Math.tan(THREE.MathUtils.degToRad(21));
+    var needW = 2*tan*17*a*1.25;
+    var needH = 2*tan*17*1.25;
+    var s = Math.max(needW/17, needH/9.92); backPlane.scale.set(s,s,1);
+  }
+  var floaters=[];
+  var knot = new THREE.Mesh(new THREE.TorusKnotGeometry(.5,.17,110,16), new THREE.MeshStandardMaterial({color:0xffd400, metalness:.3, roughness:.32}));
+  knot.position.set(4.6,-2.0,-1.5); knot.userData={baseY:-2.0,speed:.55,phase:0}; scene.add(knot); floaters.push(knot);
+  var cube = new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8), new THREE.MeshStandardMaterial({color:0x222222, metalness:.5, roughness:.35, flatShading:true}));
+  cube.position.set(-5.3,-1.1,-2); cube.userData={baseY:-1.1,speed:.7,phase:2}; scene.add(cube); floaters.push(cube);
+  var torus = new THREE.Mesh(new THREE.TorusGeometry(.42,.13,16,40), new THREE.MeshStandardMaterial({color:0xffffff, metalness:.15, roughness:.4}));
+  torus.position.set(5.4,-1.9,-2.4); torus.userData={baseY:-1.9,speed:.9,phase:4}; scene.add(torus); floaters.push(torus);
+  var mx=0,my=0,smx=0,smy=0,scrollP=0;
+  hero.addEventListener('pointermove', function(e){
+    var r=hero.getBoundingClientRect();
+    mx=((e.clientX-r.left)/r.width-.5)*2; my=((e.clientY-r.top)/r.height-.5)*2;
+  });
+  window.addEventListener('scroll', function(){
+    var r=hero.getBoundingClientRect();
+    scrollP=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height)));
+  }, {passive:true});
+  var running=true, visible=true, raf=null, clock=new THREE.Clock();
+  new IntersectionObserver(function(en){ visible=en[0].isIntersecting; if(visible&&running&&!raf) loop(); }).observe(hero);
+  function loop(){
+    if(!running) return;
+    raf=requestAnimationFrame(loop);
+    if(!visible) return;
+    var t=clock.getElapsedTime();
+    smx+=(mx-smx)*.045; smy+=(my-smy)*.045;
+    camera.position.x=smx*1.1; camera.position.y=-smy*.7+scrollP*1.4; camera.position.z=10-scrollP*2.2;
+    camera.lookAt(0,0,-2);
+    floaters.forEach(function(m){
+      m.rotation.x+=.005*m.userData.speed*3; m.rotation.y+=.007*m.userData.speed*3;
+      m.position.y=m.userData.baseY+Math.sin(t*m.userData.speed+m.userData.phase)*.22;
+    });
+    renderer.render(scene,camera);
+  }
+  renderer.render(scene,camera);
+  container.classList.add('gl-ready');
+  loop();
+  window.addEventListener('resize', function(){
+    var w=container.clientWidth,h=container.clientHeight; if(!w||!h) return;
+    camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); fitBack();
+  });
+  window.addEventListener('pagehide', function(){
+    running=false; cancelAnimationFrame(raf);
+    scene.traverse(function(o){
+      if(o.geometry) o.geometry.dispose();
+      if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(mt){if(mt.map)mt.map.dispose();mt.dispose();});}
+    });
+    renderer.dispose();
+  }, {once:true});
+})();
+</script>
+
+<script>
+// Filtro por categoria
+document.querySelectorAll('.filter-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.filter-btn').forEach(function(b){b.setAttribute('aria-pressed','false');});
+    btn.setAttribute('aria-pressed','true');
+    var f=btn.dataset.filter;
+    document.querySelectorAll('.product').forEach(function(p){
+      p.hidden = !(f==='todos' || p.dataset.cat===f);
+    });
+  });
+});
+
+// Carrinho funcional (demonstração)
+var cart = {}; // id -> {nome, preco, qty}
+var fmt = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+var FRETE_GRATIS = 199;
+function cartTotals(){
+  var subtotal=0, count=0;
+  Object.keys(cart).forEach(function(id){ subtotal += cart[id].preco*cart[id].qty; count += cart[id].qty; });
+  var frete = subtotal===0 ? 0 : (subtotal>=FRETE_GRATIS ? 0 : 19.90);
+  return {subtotal:subtotal, frete:frete, total:subtotal+frete, count:count};
+}
+function renderCart(){
+  var list=document.getElementById('cartItems');
+  var empty=document.getElementById('cartEmpty');
+  var ids=Object.keys(cart);
+  empty.style.display = ids.length ? 'none' : '';
+  list.innerHTML = ids.map(function(id){
+    var it=cart[id];
+    return '<li class="cart-item">'+
+      '<div><h3>'+it.nome+'</h3><p>'+fmt.format(it.preco)+' cada · '+fmt.format(it.preco*it.qty)+'</p></div>'+
+      '<span class="qty"><button type="button" data-action="dec" data-id="'+id+'" aria-label="Diminuir quantidade de '+it.nome+'">−</button><output>'+it.qty+'</output><button type="button" data-action="inc" data-id="'+id+'" aria-label="Aumentar quantidade de '+it.nome+'">+</button></span>'+
+      '<button type="button" class="remove-btn" data-action="rem" data-id="'+id+'">Remover</button>'+
+    '</li>';
+  }).join('');
+  var t=cartTotals();
+  document.getElementById('cartCount').textContent=t.count;
+  document.getElementById('sumSubtotal').textContent=fmt.format(t.subtotal);
+  document.getElementById('sumFrete').textContent = t.subtotal===0 ? '—' : (t.frete===0 ? 'Grátis' : fmt.format(t.frete));
+  document.getElementById('sumTotal').textContent=fmt.format(t.total);
+  var msg=document.getElementById('freeShipMsg');
+  if(t.subtotal>=FRETE_GRATIS){ msg.textContent='Frete grátis desbloqueado.'; msg.classList.remove('falta'); }
+  else { msg.textContent='Faltam '+fmt.format(FRETE_GRATIS-t.subtotal)+' para frete grátis.'; msg.classList.add('falta'); }
+}
+document.querySelectorAll('[data-add]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var id=btn.dataset.id;
+    if(!cart[id]) cart[id]={nome:btn.dataset.nome, preco:parseFloat(btn.dataset.preco), qty:0};
+    cart[id].qty++;
+    renderCart();
+    document.getElementById('cartMsg').textContent=btn.dataset.nome+' adicionado ao carrinho.';
+  });
+});
+document.getElementById('cartItems').addEventListener('click', function(e){
+  var btn=e.target.closest('button[data-action]');
+  if(!btn) return;
+  var id=btn.dataset.id, action=btn.dataset.action;
+  if(!cart[id]) return;
+  if(action==='inc') cart[id].qty++;
+  if(action==='dec'){ cart[id].qty--; if(cart[id].qty<=0) delete cart[id]; }
+  if(action==='rem') delete cart[id];
+  renderCart();
+});
+document.getElementById('checkoutBtn').addEventListener('click', function(){
+  var msg=document.getElementById('cartMsg');
+  var t=cartTotals();
+  if(t.count===0){ msg.textContent='Adicione um produto antes de finalizar.'; return; }
+  msg.textContent='Pedido de demonstração: '+t.count+' item(ns), total '+fmt.format(t.total)+'. Nenhum pagamento será feito.';
+});
+
+// Newsletter
+document.getElementById('newsForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var input=document.getElementById('newsEmail');
+  var err=document.getElementById('newsError');
+  var ok=document.getElementById('newsOk');
+  var val=input.value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)){
+    err.textContent='Digite um e-mail válido, por exemplo voce@exemplo.com.br.';
+    ok.hidden=true; input.focus(); return;
+  }
+  err.textContent=''; ok.hidden=false;
+  ok.textContent='Cupom de primeira compra registrado para '+val+' (demonstração).';
+  input.value='';
+});
+renderCart();
+</script>
+</body>
+</html>
